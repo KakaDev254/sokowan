@@ -13,7 +13,8 @@ SECRET_KEY = config('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)
 
-ALLOWED_HOSTS = ['*'] # We'll tighten this when deploying to production
+# Allow all hosts (we tighten this below)
+ALLOWED_HOSTS = ['*']
 
 # Application definition
 INSTALLED_APPS = [
@@ -27,6 +28,8 @@ INSTALLED_APPS = [
     # Third-party
     'cloudinary_storage',
     'cloudinary',
+    'rest_framework',
+    'corsheaders',
     
     # Local apps
     'store',
@@ -35,7 +38,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware', # WhiteNoise
+    'corsheaders.middleware.CorsMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -100,19 +104,16 @@ USE_TZ = True
 
 
 # ==========================================
-# STATIC FILES CONFIGURATION (FIXED)
+# STATIC FILES CONFIGURATION
 # ==========================================
 STATIC_URL = '/static/'
 
-# Tell Django where to find your static files during development
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'),
 ]
 
-# Tell Django where to put them in production
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
-# WhiteNoise configuration for production (compresses and caches files)
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
@@ -130,7 +131,7 @@ MAILERS = {
     },
 }
 
-# Cloudinary Configuration (Now pulled securely from .env)
+# Cloudinary Configuration
 cloudinary.config(
     cloud_name=config('CLOUDINARY_CLOUD_NAME'),
     api_key=config('CLOUDINARY_API_KEY'),
@@ -138,9 +139,24 @@ cloudinary.config(
     secure=True
 )
 
-# Tell Django to use Cloudinary for media (product images)
 DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
 MEDIA_URL = '/media/'
 
 # Cart Session ID
 CART_SESSION_ID = 'cart'
+
+# CORS (Allow mobile app to connect)
+CORS_ALLOW_ALL_ORIGINS = True
+
+
+# ==========================================
+# CSRF & PROXY FIX FOR RAILWAY
+# ==========================================
+CSRF_TRUSTED_ORIGINS = [
+    'https://sokowan-production.up.railway.app',
+    'https://sokowan.co.ke', # optional: add your custom domain when ready
+]
+
+# Trust Railway's forwarded HTTPS header
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True

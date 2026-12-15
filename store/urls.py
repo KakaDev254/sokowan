@@ -19,4 +19,9 @@ urlpatterns = [
     # Checkout Routes
     path('checkout/', views.checkout, name='checkout'),
     path('checkout/success/', views.checkout_success, name='checkout_success'),
+
+    # API Routes
+    path('api/products/', views.api_products, name='api_products'),
+    path('api/products/<int:product_id>/', views.api_product_detail, name='api_product_detail'),
+
 ]

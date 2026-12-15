@@ -7,6 +7,55 @@ from .models import Product, Category, HeroBanner, OrderItem
 from .cart import Cart
 from .forms import OrderCreateForm
 
+
+
+def api_products(request):
+    products = Product.objects.filter(is_active=True)
+    data = []
+    for p in products:
+        main_img = p.images.first()
+        data.append({
+            'id': p.id,
+            'name': p.name,
+            'base_price': str(p.base_price),
+            'description': p.description,
+            'image': main_img.image.url if main_img else None,
+            'category': p.categories.first().name if p.categories.first() else 'Uncategorized',
+            'wholesaler': p.wholesaler.name,  # helpful for admin
+        })
+    return JsonResponse(data, safe=False)
+
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from .models import Product
+
+def api_product_detail(request, product_id):
+    try:
+        p = Product.objects.get(id=product_id, is_active=True)
+    except Product.DoesNotExist:
+        return JsonResponse({'error': 'Not found'}, status=404)
+
+    main_img = p.images.first()
+    variants = [
+        {
+            'id': v.id,
+            'name': v.name,
+            'value': v.value,
+            'price_adjustment': str(v.price_adjustment),
+            'stock': v.stock,
+        }
+        for v in p.variants.all()
+    ]
+    return JsonResponse({
+        'id': p.id,
+        'name': p.name,
+        'base_price': str(p.base_price),
+        'description': p.description,
+        'image': main_img.image.url if main_img else None,
+        'category': p.categories.first().name if p.categories.first() else '',
+        'variants': variants,
+    })    
+
 def home(request):
     products = Product.objects.filter(is_active=True).order_by('-created_at')[:10]
     categories = Category.objects.filter(parent__isnull=True)
